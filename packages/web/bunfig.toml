@@ -1,0 +1,6 @@
+# bun uses the closest bunfig.toml to the cwd, so running `bun test` from this
+# package directory would otherwise miss the root [test].preload. Re-point the
+# preload here so the suite is hermetic no matter where it's invoked from.
+# Path is relative to this file → repo-root test-setup.ts.
+[test]
+preload = ["../../test-setup.ts"]
