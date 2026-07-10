@@ -1,0 +1,7 @@
+[install]
+# Use workspace protocol for local packages
+workspace = true
+
+[install.scopes]
+# Configure scopes for the workspace
+pushto = "workspace:*"

@@ -1,0 +1,41 @@
+{
+  "name": "@pushto/web",
+  "version": "0.0.0",
+  "description": "PushTo web-push SDK — init, subscribe, identify + drop-in service worker.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/push-to/web-sdk.git",
+    "directory": "packages/web"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.js"
+    },
+    "./pushto-sw.js": "./dist/pushto-sw.js"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsup",
+    "dev": "tsup --watch",
+    "clean": "rm -rf dist .turbo node_modules"
+  },
+  "dependencies": {
+    "@types/node": "^24.0.12"
+  },
+  "devDependencies": {
+    "dotenv": "^17.2.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.8.3"
+  }
+}
