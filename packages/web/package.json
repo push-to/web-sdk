@@ -1,5 +1,5 @@
 {
-  "name": "@pushto/web",
+  "name": "@push-to/web",
   "version": "0.1.0",
   "description": "PushTo web-push SDK — init, subscribe, identify + drop-in service worker.",
   "repository": {

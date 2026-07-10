@@ -9,4 +9,4 @@ workspace = true
 
 [install.scopes]
 # Configure scopes for the workspace
-pushto = "workspace:*"
+"push-to" = "workspace:*"

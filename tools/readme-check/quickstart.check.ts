@@ -7,8 +7,8 @@
 //
 // NOT part of the package build (it lives under tools/, outside packages/web/src).
 
-import { PushTo } from '@pushto/web';
-import pushToDefault from '@pushto/web';
+import { PushTo } from '@push-to/web';
+import pushToDefault from '@push-to/web';
 import {
   PermissionDeniedError,
   InvalidApiKeyError,
@@ -16,7 +16,7 @@ import {
   type SubscribeOptions,
   type IdentifyOptions,
   type User,
-} from '@pushto/web';
+} from '@push-to/web';
 
 // README §2 — Initialize (named class)
 async function initExample(): Promise<PushTo> {

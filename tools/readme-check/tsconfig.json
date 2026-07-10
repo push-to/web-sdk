@@ -12,7 +12,7 @@
     "types": [],
     "baseUrl": ".",
     "paths": {
-      "@pushto/web": ["../../packages/web/dist/index.d.ts"]
+      "@push-to/web": ["../../packages/web/dist/index.d.ts"]
     }
   },
   "include": ["quickstart.check.ts"]

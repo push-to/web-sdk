@@ -1,4 +1,4 @@
-// Public types for @pushto/web. Zero runtime cost — kept in their own module so
+// Public types for @push-to/web. Zero runtime cost — kept in their own module so
 // the client class stays thin and consumers get precise IntelliSense.
 
 /**

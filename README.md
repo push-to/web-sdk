@@ -1,4 +1,4 @@
-# @pushto/web
+# @push-to/web
 
 <div align="center"><strong>PushTo Web SDK</strong></div>
 <div align="center">Web-push notifications for any website — a tiny, typed, tree-shakeable ESM SDK plus a drop-in service worker.<br />Public API is exactly <code>init → subscribe → identify</code>; delivery &amp; click tracking is fully automatic.</div>
@@ -6,7 +6,7 @@
 
 ## Introduction
 
-`@pushto/web` handles the whole browser side of [PushTo](https://pushto.ai): it registers a
+`@push-to/web` handles the whole browser side of [PushTo](https://pushto.ai): it registers a
 service worker, walks the user through the notification-permission + push-subscription flow, and
 registers the device with PushTo. Once subscribed, the bundled **drop-in service worker**
 (`pushto-sw.js`) renders every broadcast and reports delivery / click / close events on its own —
@@ -25,13 +25,13 @@ you never write service-worker code.
 
 ```sh
 # With npm
-npm install @pushto/web
+npm install @push-to/web
 
 # With pnpm
-pnpm add @pushto/web
+pnpm add @push-to/web
 
 # With yarn
-yarn add @pushto/web
+yarn add @push-to/web
 ```
 
 ## Getting started
@@ -41,7 +41,7 @@ yarn add @pushto/web
 Copy the bundled service worker to the **root** of your site so it can control the whole origin:
 
 ```sh
-cp node_modules/@pushto/web/dist/pushto-sw.js ./public/pushto-sw.js
+cp node_modules/@push-to/web/dist/pushto-sw.js ./public/pushto-sw.js
 ```
 
 It must be served at `https://your-site.com/pushto-sw.js` **and** your server must send the
@@ -63,7 +63,7 @@ Service-Worker-Allowed: /
 **not** hit the network (the VAPID key is fetched lazily on the first `subscribe()`).
 
 ```typescript
-import { PushTo } from '@pushto/web';
+import { PushTo } from '@push-to/web';
 
 const pushTo = new PushTo();
 
@@ -76,7 +76,7 @@ await pushTo.init({
 Prefer a ready-made instance? Import the default singleton:
 
 ```typescript
-import pushTo from '@pushto/web';
+import pushTo from '@push-to/web';
 
 await pushTo.init({ apiKey: 'pk_your_publishable_key' });
 ```
@@ -128,7 +128,7 @@ worker with no further code.
 | `ready` | `get ready(): Promise<void>` | Resolves once `init()` completes; rejects `NotInitializedError` if `init()` was never called. |
 
 A ready-made default instance is also the default export:
-`import pushTo from '@pushto/web'`.
+`import pushTo from '@push-to/web'`.
 
 ### Options & types
 
@@ -172,7 +172,7 @@ exception:
 | `PushToError` (base) | `unknown` | Network failures, unexpected responses |
 
 ```typescript
-import { PermissionDeniedError, InvalidApiKeyError } from '@pushto/web';
+import { PermissionDeniedError, InvalidApiKeyError } from '@push-to/web';
 
 try {
   await pushTo.subscribe();
@@ -220,7 +220,7 @@ Releases run on `main` via [semantic-release](https://github.com/semantic-releas
 `feat!:`/`BREAKING CHANGE:` → major).
 
 > ⚠️ **Human TODO before the first release:** register the npmjs.com **trusted publisher** for
-> `@pushto/web`, pointing at `push-to/web-sdk` + `.github/workflows/release.yml`. This is a manual
+> `@push-to/web`, pointing at `push-to/web-sdk` + `.github/workflows/release.yml`. This is a manual
 > npm.com setting — the pipeline cannot self-provision it, and the first release will fail without
 > it.
 

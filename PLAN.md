@@ -1,4 +1,4 @@
-# Implementation Plan — `@pushto/web` SDK + drop-in `pushto-sw.js`
+# Implementation Plan — `@push-to/web` SDK + drop-in `pushto-sw.js`
 
 **Phase 3 · Wave 2 (PRD items 3.1 / 3.2)**
 **Author:** architect · **Status:** for lead review — DESIGN ONLY, no code written
@@ -6,7 +6,7 @@
 **Contract:** [core] `docs/Specs/Phase 3 - API Contract.md` v1 · **Proven toolchain:** `~/dev/push-to/browser-extension-sdk`
 
 > [!abstract] What this delivers
-> A minimal, tree-shakeable, typed **ESM** browser SDK (`@pushto/web`) plus a **drop-in service worker** (`pushto-sw.js`) that a website developer drops at their web root. Public API is exactly `init → subscribe → identify`; broadcast/notification tracking is **fully automatic** inside the SW using the Wave 0 opaque correlation token. Ships from its own OSS repo on the same semantic-release + OIDC trusted-publishing pipeline that `@push-to/chrome-extension` just proved out.
+> A minimal, tree-shakeable, typed **ESM** browser SDK (`@push-to/web`) plus a **drop-in service worker** (`pushto-sw.js`) that a website developer drops at their web root. Public API is exactly `init → subscribe → identify`; broadcast/notification tracking is **fully automatic** inside the SW using the Wave 0 opaque correlation token. Ships from its own OSS repo on the same semantic-release + OIDC trusted-publishing pipeline that `@push-to/chrome-extension` just proved out.
 
 ---
 
@@ -14,7 +14,7 @@
 
 ### Ratified constraints I am building to (not relitigated)
 - **Public API, exactly:** `init({ apiKey, swPath })` → `subscribe({ userId?, email? })` → `identify({ userId, name? })`. Tracking is automatic via the SW.
-- **Package:** `@pushto/web`, ESM, tree-shakeable, typed. `pushto-sw.js` ships as a **static `dist/` asset** consumers copy to their web root.
+- **Package:** `@push-to/web`, ESM, tree-shakeable, typed. `pushto-sw.js` ships as a **static `dist/` asset** consumers copy to their web root.
 - **`subscribe()` sends `channel: 'website'`** (core supports it since Wave 0). `user.id` optional (anonymous path valid).
 - **VAPID key** comes from `GET /vapid-keys` **after** `init` (auth-required by design — D-1 ratified). Response field is bare top-level **`publicVapidKey`** (envelope carve-out, Contract §1).
 - **SW storage:** apiKey persisted in **IndexedDB or Cache API**, explicitly **NOT `localStorage`** (unavailable in SW). SW is dumb: it **echoes `data.correlationId` opaquely, never parses it**.
@@ -69,7 +69,7 @@ web-sdk/
 │  └─ web-demo/                 # local demo page harness for the e2e smoke (W2-5)
 └─ packages/
    └─ web/
-      ├─ package.json           # name:"@pushto/web", type:module, exports map, files:["dist"]
+      ├─ package.json           # name:"@push-to/web", type:module, exports map, files:["dist"]
       ├─ project.json           # nx library, build=tsup, dev=tsup --watch
       ├─ tsup.config.ts         # TWO entries: index (ESM+DTS) + sw (IIFE, no DTS)
       ├─ tsconfig.json / tsconfig.lib.json
@@ -99,7 +99,7 @@ web-sdk/
 1. **npm ≥ 11.5.1 comes from Node 24's bundle — never self-upgrade.** Use `actions/setup-node@v4` with `node-version: '24'`; do **NOT** `npm install -g npm@latest` (prunes sigstore mid-flight → breaks provenance). Keep the explicit `Assert npm supports trusted publishing (>= 11.5.1)` guard step.
 2. **Explicit `--tag latest`** on publish (`npm publish --access public --tag latest`) in both the semantic-release `publishCmd` and the manual `publish-tag` recovery job.
 3. **`repository` field REQUIRED in `packages/web/package.json`** (with `directory: "packages/web"`) — provenance/OIDC fails without it. This is a package-level field, easy to forget on a new repo.
-4. **OIDC trusted publishing, no `NPM_TOKEN`.** `permissions: id-token: write` on the release job. **Action item for the human (not code):** register the npmjs.com **trusted publisher** for `@pushto/web` pointing at `push-to/web-sdk` + `.github/workflows/release.yml` **before the first release runs** — call this out to the lead; it's a manual npm setting, the pipeline can't self-provision it.
+4. **OIDC trusted publishing, no `NPM_TOKEN`.** `permissions: id-token: write` on the release job. **Action item for the human (not code):** register the npmjs.com **trusted publisher** for `@push-to/web` pointing at `push-to/web-sdk` + `.github/workflows/release.yml` **before the first release runs** — call this out to the lead; it's a manual npm setting, the pipeline can't self-provision it.
 - Keep the **`workflow_dispatch` `publish-tag` recovery job** (semantic-release skips existing tags; this is the only way to re-publish a tagged-but-failed release).
 - Keep the `PUSHTO_CORE_URL` secret wired into build steps (the SW/page need `CORE_URL` at build time).
 
@@ -124,7 +124,7 @@ export {
 } from './lib/errors';
 ```
 - **Tree-shakeability:** `sideEffects: false` in `packages/web/package.json`; pure ESM; no top-level side effects in any module; `tsup treeshake: true`; class methods lazily import nothing heavy. Consumers who only `import { PushTo }` don't pull error classes they don't reference (though in practice all are tiny).
-- **Ergonomic default:** export both the `PushTo` class **and** a lazily-created default instance so the docs can show `import pushTo from '@pushto/web'; pushTo.init(...)` (matches the Research Brief §3.1 `pushTo.init(...)` sketch). Class export supports multiple instances / testing.
+- **Ergonomic default:** export both the `PushTo` class **and** a lazily-created default instance so the docs can show `import pushTo from '@push-to/web'; pushTo.init(...)` (matches the Research Brief §3.1 `pushTo.init(...)` sketch). Class export supports multiple instances / testing.
 
 ### 2.2 apiKey storage choice — **IndexedDB** (with rationale)
 **Decision: IndexedDB in the SW, not Cache API, not localStorage.**
@@ -274,7 +274,7 @@ T-numbered to match commit history. Owners: **sdk-eng** = an engineer owning thi
 
 | Ticket | Title | Owner | Depends on | Acceptance criteria |
 |---|---|---|---|---|
-| **W2-1** | **Repo scaffold + proven pipeline** | sdk-eng | — (lead approves this plan) | Nx+bun+tsup skeleton mirrors extension-sdk; `packages/web/package.json` has `repository` field, `sideEffects:false`, `exports` map; `release.yml` carries the four lessons (node24/no self-upgrade, `--tag latest`, repository field, OIDC + `publish-tag` recovery); `ci.yml` runs `nx affected -t lint test build`; `bun run build` produces `dist/index.{js,cjs,d.ts}` **and** `dist/pushto-sw.js`. **No secrets committed.** Human TODO documented: register npm trusted publisher for `@pushto/web`. |
+| **W2-1** | **Repo scaffold + proven pipeline** | sdk-eng | — (lead approves this plan) | Nx+bun+tsup skeleton mirrors extension-sdk; `packages/web/package.json` has `repository` field, `sideEffects:false`, `exports` map; `release.yml` carries the four lessons (node24/no self-upgrade, `--tag latest`, repository field, OIDC + `publish-tag` recovery); `ci.yml` runs `nx affected -t lint test build`; `bun run build` produces `dist/index.{js,cjs,d.ts}` **and** `dist/pushto-sw.js`. **No secrets committed.** Human TODO documented: register npm trusted publisher for `@push-to/web`. |
 | **W2-2** | **Page SDK core: `init` + errors + protocol + vapid** | sdk-eng | W2-1 | `init({apiKey,swPath})` feature-detects, registers SW at scope `/`, exposes `ready`; typed errors (§5) implemented; `protocol.ts` with `PROTOCOL_VERSION`; `vapid.ts` reads bare `publicVapidKey`. Unit tests for init/error mapping green. `deno`-equivalent `tsc --noEmit` (via nx typecheck) clean. |
 | **W2-3** | **`subscribe()` + `identify()` flows** | sdk-eng | W2-2 | `subscribe({userId?,email?})` does permission→VAPID→`pushManager.subscribe`→`POST /subscriptions` with `channel:'website'` + precedence-correct `user`, then posts `PUSHTO_INIT` to SW; `identify({userId,name?})` re-associates via re-POST; anonymous path works; 401/422/504 mapped. Unit tests (§6.1 page) green. |
 | **W2-4** | **Drop-in `pushto-sw.js` + IndexedDB storage** | sdk-eng | W2-2 (protocol/const) | `sw/pushto-sw.ts` builds to standalone `dist/pushto-sw.js` (IIFE, CORE_URL inlined); implements install/activate/message(INIT→IndexedDB)/push/notificationclick/notificationclose; track calls best-effort (`keepalive`, no retry, no body read), `correlationId` echoed opaquely. SW unit tests (§6.1 SW) green including opacity + no-retry-on-404. |
@@ -282,7 +282,7 @@ T-numbered to match commit history. Owners: **sdk-eng** = an engineer owning thi
 | **W2-6** | **Security review + README quickstart** | sec + sdk-eng | W2-3, W2-4 | security-auditor confirms: apiKey is publishable/non-admin, SW stores **only** apiKey (no PII), no `customer_id` ever sent, track best-effort can't leak cross-tenant (404 ownership miss handled), no secrets in bundle/repo, deps clean. README documents `npm i`, copy `pushto-sw.js` to root + `Service-Worker-Allowed:/`, `init/subscribe/identify`, user-gesture requirement, error table. |
 
 **Mapping to Wave 2 PRD ACs:**
-- *"npm i @pushto/web, drop pushto-sw.js at root, init+subscribe, appear as subscriber"* → W2-1..W2-4 build it, **W2-5** proves it.
+- *"npm i @push-to/web, drop pushto-sw.js at root, init+subscribe, appear as subscriber"* → W2-1..W2-4 build it, **W2-5** proves it.
 - *"broadcast renders, click/close write track_broadcasts via SW (Wave 0 token)"* → **W2-4** (SW) + **W2-5** (proof).
 - *"published to npm as ESM, tree-shakeable, typed"* → **W2-1** (`sideEffects:false`, ESM exports, DTS) + the proven release pipeline.
 
@@ -319,5 +319,5 @@ These are flagged so the lead can veto any that under-serve a real requirement �
 1. **Approve this plan** (plan-approval gate) — no code until then.
 2. **Confirm A1 (Wave 0 live)** and the timing of the W2-5 e2e smoke.
 3. **Spawn/assign a web-sdk engineer** (roster gap — see §7 owner note).
-4. **Human TODO owner** for registering the npm **trusted publisher** for `@pushto/web` (manual npm setting; blocks first release, not development).
+4. **Human TODO owner** for registering the npm **trusted publisher** for `@push-to/web` (manual npm setting; blocks first release, not development).
 5. Ratify the §4 open question (identify-before-subscribe: recommend **no**).

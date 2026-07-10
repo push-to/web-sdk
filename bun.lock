@@ -26,8 +26,8 @@
       },
     },
     "packages/web": {
-      "name": "@pushto/web",
-      "version": "0.0.0",
+      "name": "@push-to/web",
+      "version": "0.1.0",
       "dependencies": {
         "@types/node": "^24.0.12",
       },
@@ -413,7 +413,7 @@
 
     "@pnpm/npm-conf": ["@pnpm/npm-conf@3.0.3", "", { "dependencies": { "@pnpm/config.env-replace": "^1.1.0", "@pnpm/network.ca-file": "^1.0.1", "config-chain": "^1.1.11" } }, "sha512-//0sR/cow/s4ICQaYoAobOl4aU8cjU6x/V24V7XkKotb9+O+3zySIYp146vpaobYHnxa4pZX8NkV54Z5AwbDKA=="],
 
-    "@pushto/web": ["@pushto/web@workspace:packages/web"],
+    "@push-to/web": ["@push-to/web@workspace:packages/web"],
 
     "@rollup/rollup-android-arm-eabi": ["@rollup/rollup-android-arm-eabi@4.62.2", "", { "os": "android", "cpu": "arm" }, "sha512-6o7ZLZK+BeenkZCFNDXqpbjw9bD6nuWonvS/lwQJp7NoVVxm6p3qE7qQ5jGuBjiFsgvqjD8mZAU5oWxTmbOeOg=="],
 

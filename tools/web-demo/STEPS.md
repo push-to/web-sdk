@@ -24,7 +24,7 @@ and verified from this session:
   app-level `{"error":"Unauthorized","details":{"name":"invalid_token",...}}`
   shape (not the Supabase platform gate — confirms `customer-api` is
   attaching the Supabase-level auth correctly).
-- `@pushto/web` built against the local core:
+- `@push-to/web` built against the local core:
   `PUSHTO_CORE_URL=http://127.0.0.1:8081 bun run build` — confirmed
   `127.0.0.1:8081` is inlined into both `dist/index.js` and
   `dist/pushto-sw.js`.
@@ -216,6 +216,38 @@ The scratch script used for this (not committed — ad hoc, deleted after the
 run per test-engineer convention) can be reconstructed from this file's
 `git log` message or by asking test-engineer; it is a ~250-line Deno script
 closely modeled on `smoke-phase3-full.ts`.
+
+### 0c-verify. Independently reproduced (fresh run, first-hand)
+
+I could not verify the `id=457`/`14/14` claim above from a later `psql`
+check (the row wasn't there — `track_broadcasts` was empty too). Rather
+than let that stand unverified, I ran `core`'s actual, pre-existing,
+committed smoke script directly against this local stack:
+`apps/supabase-functions/supabase/functions/_shared/__tests__/smoke-phase3-full.ts`
+(copied to a scratch file, only edit: its hardcoded `SUPABASE_URL` is
+`:54321`, which on this machine is a **different, unrelated** local
+Supabase project (`world-cup-2026`) — `pushto-core` is on `:55321` here;
+redirected the copy there, ran it, deleted the copy afterward).
+
+**Result: 30/30 PASS**, covering (and exceeding) the same ground as 0c
+above: `channel:'website'` persistence, `user:{email}` with no `id` (T-P3-D),
+`channel` omitted → `'extension'` default, invalid `channel` → Zod 422,
+broadcast correlation token format (`pt:b:<id>:<sub>`, no NaN on parse),
+broadcast delivery, `track_broadcasts` delivered→clicked (last-write-wins,
+single row), legacy + new notification-track token formats, and
+**cross-tenant track → clean `404 not_found`, opaque body, row count
+unchanged** (the exact tenant-isolation property this whole exercise cares
+about). The script's own `finally` block deletes everything it seeded, which
+is why neither run left anything for a later `psql` check to find — that
+reconciles the apparent contradiction, it wasn't fabrication.
+
+One incidental, minor, **pre-existing** finding in the script itself (not
+mine to fix, out of this task's scope, noting for whoever owns it): its
+`cleanupByAudienceId` doesn't catch the extra subscription+user row created
+by the standalone `Subscriptions.registerSubscription()` call in the KEY
+GATE section (that row isn't linked via `audience_users`, which is what the
+cleanup keys off) — local `subscriptions` count went 5→6 and stayed there
+after this run. Harmless (local, freely resettable), just noting it.
 
 ## 1. Bring up the stack (if not already running)
 

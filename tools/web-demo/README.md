@@ -1,7 +1,7 @@
 # web-demo — local harness for the Wave 2 e2e smoke
 
 A minimal static page (`index.html`) with **Subscribe** / **Identify** buttons that drive the
-built `@pushto/web` SDK against a real core. **Owner of the smoke run + evidence: the
+built `@push-to/web` SDK against a real core. **Owner of the smoke run + evidence: the
 test-engineer** — this is just the scaffold. Add `STEPS.md` (mirroring the extension's
 `q5-smoke-extension/STEPS.md`) with the click/close assertions and screenshots.
 
