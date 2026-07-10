@@ -1,3 +1,8 @@
+[test]
+# Hermetic suite: force a deterministic CORE_URL before any module loads,
+# regardless of what the developer's shell or CI exports.
+preload = ["./test-setup.ts"]
+
 [install]
 # Use workspace protocol for local packages
 workspace = true
