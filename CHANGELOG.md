@@ -1,3 +1,9 @@
+## [0.1.1](https://github.com/push-to/web-sdk/compare/v0.1.0...v0.1.1) (2026-07-10)
+
+### Bug Fixes
+
+* publish under @push-to/web — the [@pushto](https://github.com/pushto) npm scope is not accessible ([08b81f4](https://github.com/push-to/web-sdk/commit/08b81f4b7fa8bde88be0b3f7a3cf84b384a6ac95))
+
 ## [0.1.0](https://github.com/push-to/web-sdk/compare/v0.0.0...v0.1.0) (2026-07-10)
 
 ### Features
