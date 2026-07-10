@@ -1,0 +1,5 @@
+# Built SDK artifacts copied in before serving (see README.md) — never committed.
+sdk.js
+sdk.js.map
+pushto-sw.js
+pushto-sw.js.map

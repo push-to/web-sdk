@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@pushto/web — demo harness</title>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+      label { display: block; margin: 0.5rem 0 0.15rem; font-weight: 600; }
+      input { width: 100%; padding: 0.4rem; box-sizing: border-box; }
+      button { margin: 1rem 0.5rem 0 0; padding: 0.6rem 1.2rem; font-size: 1rem; cursor: pointer; }
+      #log { margin-top: 1.5rem; padding: 0.75rem; background: #f4f4f5; border-radius: 6px; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <h1>@pushto/web demo</h1>
+    <p>
+      Minimal harness for the Wave 2 e2e smoke. <strong>Subscribe</strong> is wired to a click
+      (the required user gesture). Detailed smoke steps + evidence capture belong to the
+      test-engineer (see <code>STEPS.md</code>).
+    </p>
+
+    <label for="apiKey">Publishable API key</label>
+    <input id="apiKey" placeholder="pk_..." autocomplete="off" />
+
+    <label for="userId">User ID (optional)</label>
+    <input id="userId" placeholder="user_123" autocomplete="off" />
+
+    <label for="email">Email (optional)</label>
+    <input id="email" placeholder="jane@example.com" autocomplete="off" />
+
+    <label for="name">Name (for Identify)</label>
+    <input id="name" placeholder="Jane Doe" autocomplete="off" />
+
+    <div>
+      <button id="subscribe" type="button">Subscribe</button>
+      <button id="identify" type="button">Identify</button>
+    </div>
+
+    <div id="log">Ready. Enter an API key, then click Subscribe.</div>
+
+    <script type="module">
+      // `sdk.js` is the built page bundle; `pushto-sw.js` the built service worker.
+      // Copy both here after building — see README.md. Both are served from this
+      // directory's root, so the SW's scope is '/' with no extra header needed.
+      import pushTo from './sdk.js';
+
+      const logEl = document.getElementById('log');
+      const log = (msg) => {
+        logEl.textContent += `\n${msg}`;
+        console.log('[pushto-demo]', msg);
+      };
+      const val = (id) => document.getElementById(id).value.trim() || undefined;
+
+      let initialized = false;
+      async function ensureInit() {
+        if (initialized) return;
+        const apiKey = val('apiKey');
+        if (!apiKey) throw new Error('Enter a publishable API key first.');
+        await pushTo.init({ apiKey, swPath: '/pushto-sw.js' });
+        initialized = true;
+        log('init() OK — service worker registered at scope /.');
+      }
+
+      document.getElementById('subscribe').addEventListener('click', async () => {
+        try {
+          await ensureInit();
+          await pushTo.subscribe({ userId: val('userId'), email: val('email') });
+          log('subscribe() OK — device registered. Check for the subscriber row in core.');
+        } catch (error) {
+          log(`subscribe() FAILED: ${error?.code ?? ''} ${error?.message ?? error}`);
+        }
+      });
+
+      document.getElementById('identify').addEventListener('click', async () => {
+        try {
+          await ensureInit();
+          await pushTo.identify({ userId: val('userId'), name: val('name') });
+          log('identify() OK — subscription re-associated to the user.');
+        } catch (error) {
+          log(`identify() FAILED: ${error?.code ?? ''} ${error?.message ?? error}`);
+        }
+      });
+    </script>
+  </body>
+</html>
