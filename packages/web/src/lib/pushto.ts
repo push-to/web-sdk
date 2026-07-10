@@ -7,11 +7,16 @@
 import { DEFAULT_SW_PATH } from './constants';
 import {
   NotInitializedError,
+  PermissionDeniedError,
   PushToError,
   RegistrationScopeError,
   UnsupportedBrowserError,
 } from './errors';
-import type { InitOptions } from './types';
+import { createInitMessage } from './protocol';
+import { getOrCreateAnonymousId } from './storage';
+import { postSubscription, resolveUser } from './subscribe';
+import type { IdentifyOptions, InitOptions, SubscribeOptions } from './types';
+import { fetchApplicationServerKey } from './vapid';
 
 /**
  * Feature-detect the Web Push APIs the SDK depends on. Split out so init() reads
@@ -31,6 +36,12 @@ export class PushTo {
   private apiKey: string | null = null;
   private registration: ServiceWorkerRegistration | null = null;
   private readyPromise: Promise<void> | null = null;
+  /** Cached VAPID application server key (fetched lazily on first subscribe). */
+  private applicationServerKey: Uint8Array<ArrayBuffer> | null = null;
+  /** Cached device id, so subscribe() and identify() share one identity. */
+  private anonymousId: string | null = null;
+  /** The current device's push subscription, once subscribe() has succeeded. */
+  private subscription: PushSubscription | null = null;
 
   /**
    * Initialize the SDK: feature-detect, register the drop-in service worker at
@@ -60,25 +71,101 @@ export class PushTo {
   }
 
   /**
-   * The apiKey captured at init(). Internal accessor for subscribe()/identify()
-   * (W2-3), which need it for the VAPID + subscribe requests and the SW handoff.
+   * Opt the current device in to push. **Must be called from a user-gesture
+   * handler** (browsers throttle permission prompts otherwise). Both fields are
+   * optional; omitting both subscribes anonymously (Contract §2.1).
+   *
+   * @throws {NotInitializedError} if init() was never called (or is pending/failed).
+   * @throws {PermissionDeniedError} if notification permission is not granted.
+   * @throws {InvalidApiKeyError} on 401 from /vapid-keys or /subscriptions.
+   * @throws {ValidationError} on 422 from /subscriptions.
+   * @throws {PushToError} on network/other failures.
    */
-  protected requireApiKey(): string {
+  async subscribe(options: SubscribeOptions = {}): Promise<void> {
+    await this.ready;
+    const apiKey = this.requireApiKey();
+    const registration = this.requireRegistration();
+
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      throw new PermissionDeniedError();
+    }
+
+    // Lazy VAPID fetch, cached on the instance for subsequent subscribes.
+    if (!this.applicationServerKey) {
+      this.applicationServerKey = await fetchApplicationServerKey(apiKey);
+    }
+
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: this.applicationServerKey,
+    });
+    this.subscription = subscription;
+
+    const anonymousId = await this.getAnonymousId();
+
+    await postSubscription({
+      apiKey,
+      subscription: subscription.toJSON(),
+      anonymousId,
+      browserLanguage: navigator.language,
+      contextUrl: location.origin,
+      user: resolveUser({ userId: options.userId, email: options.email }),
+    });
+
+    // Hand the apiKey to the SW so it can call /notifications/track with no page
+    // round-trip. Idempotent — safe to re-send on every subscribe() (PLAN §3.6).
+    registration.active?.postMessage(createInitMessage(apiKey));
+  }
+
+  /**
+   * Attach/upgrade the current device's subscription to a now-known user (e.g.
+   * after login). Re-POSTs /subscriptions with the SAME subscription +
+   * anonymousId, now carrying `user.id` — core upserts on the subscription, so
+   * this re-associates without creating a duplicate row (no new endpoint).
+   *
+   * @throws {NotInitializedError} if subscribe() has not succeeded first.
+   */
+  async identify(options: IdentifyOptions): Promise<void> {
+    await this.ready;
+    if (!this.subscription) {
+      throw new NotInitializedError('Call subscribe() before identify().');
+    }
+    const apiKey = this.requireApiKey();
+    const anonymousId = await this.getAnonymousId();
+
+    await postSubscription({
+      apiKey,
+      subscription: this.subscription.toJSON(),
+      anonymousId,
+      browserLanguage: navigator.language,
+      contextUrl: location.origin,
+      user: resolveUser({ userId: options.userId, name: options.name }),
+    });
+  }
+
+  /** The apiKey captured at init(). */
+  private requireApiKey(): string {
     if (!this.apiKey) {
       throw new NotInitializedError();
     }
     return this.apiKey;
   }
 
-  /**
-   * The service worker registration, available once init() resolves. Internal
-   * accessor for subscribe() (W2-3), which subscribes push against it.
-   */
-  protected requireRegistration(): ServiceWorkerRegistration {
+  /** The service worker registration, available once init() resolves. */
+  private requireRegistration(): ServiceWorkerRegistration {
     if (!this.registration) {
       throw new NotInitializedError();
     }
     return this.registration;
+  }
+
+  /** Resolve (and cache) the persisted device id so both flows share one identity. */
+  private async getAnonymousId(): Promise<string> {
+    if (!this.anonymousId) {
+      this.anonymousId = await getOrCreateAnonymousId();
+    }
+    return this.anonymousId;
   }
 
   private async doInit(options: InitOptions): Promise<void> {

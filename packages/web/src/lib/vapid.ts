@@ -16,7 +16,9 @@ import { InvalidApiKeyError, PushToError } from './errors';
  * @throws {InvalidApiKeyError} on 401.
  * @throws {PushToError} on network failure, non-401 error status, or a malformed body.
  */
-export async function fetchApplicationServerKey(apiKey: string): Promise<Uint8Array> {
+export async function fetchApplicationServerKey(
+  apiKey: string,
+): Promise<Uint8Array<ArrayBuffer>> {
   const url = `${CORE_URL}/vapid-keys`;
 
   let response: Response;
@@ -65,12 +67,12 @@ export async function fetchApplicationServerKey(apiKey: string): Promise<Uint8Ar
  * `PushManager.subscribe({ applicationServerKey })` expects.
  * (Copied verbatim from the proven extension SDK.)
  */
-export function urlBase64ToUint8Array(b64: string): Uint8Array {
+export function urlBase64ToUint8Array(b64: string): Uint8Array<ArrayBuffer> {
   const padding = '='.repeat((4 - (b64.length % 4)) % 4);
   const base64 = (b64 + padding).replace(/\-/g, '+').replace(/_/g, '/');
 
   const rawData = globalThis.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
+  const outputArray = new Uint8Array(new ArrayBuffer(rawData.length));
 
   for (let i = 0; i < rawData.length; ++i) {
     outputArray[i] = rawData.charCodeAt(i);
