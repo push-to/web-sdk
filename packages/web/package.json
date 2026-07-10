@@ -1,6 +1,6 @@
 {
   "name": "@pushto/web",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "PushTo web-push SDK — init, subscribe, identify + drop-in service worker.",
   "repository": {
     "type": "git",
